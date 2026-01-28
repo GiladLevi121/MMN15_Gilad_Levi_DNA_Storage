@@ -7,11 +7,13 @@ def main():
 
     bits = read_binary_input(cfg.input_path)
     segments, pad_len = split_to_segments(bits, cfg.segment_size)
-    print("Segments has been split")
+    print("\nSegments has been split \n--------------------------------------------")
 
-    seeds = generate_agct_only_seeds_auto(cfg.segment_size, cfg.uniq_droplets_num)
+    binary_seeds, seed_bit_len, payload_padding = generate_agct_only_seeds_auto(cfg.segment_size, cfg.uniq_droplets_num)
 
-    print(seeds)
+    print(f"Number of seeds generated: {len(binary_seeds)}")
+    print(f"Seed bit length: {seed_bit_len}")
+    print(f"Payload padding bits: {payload_padding}")
     #seeds_n_degrees = generate_degrees(seeds, )
     #seed_degree_segments =
     #seeds_n_payload
