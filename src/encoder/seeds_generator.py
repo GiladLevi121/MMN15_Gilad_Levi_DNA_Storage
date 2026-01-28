@@ -1,5 +1,6 @@
-# src/encoder/seed_generator.py
 from __future__ import annotations
+from random import Random
+from typing import NamedTuple
 
 from src.encoder.config import EncoderConfig
 from src.encoder.bit_word_map import BITS_TO_WORD
@@ -12,10 +13,6 @@ def _ceil_to_multiple(x: int, m: int) -> int:
 
 
 def _get_valid_5bit_chunks_agct_only() -> list[str]:
-    """
-    Returns a sorted list of 5-bit strings whose mapping in BITS_TO_WORD
-    contains only bases in EncoderConfig.AGCT (i.e., no R/M).
-    """
     agct = EncoderConfig.AGCT  # {"A","C","G","T"}
     valid: list[str] = []
 
@@ -54,22 +51,7 @@ def generate_agct_only_seeds_auto(
     *,
     start_index: int = 0,
 ) -> tuple[list[str], int, int]:
-    """
-    Generates AGCT-only seeds (binary strings) that can be mapped by your 5-bit->2-letter table
-    to DNA containing only A/C/G/T (i.e., excludes any seed whose mapping includes R or M).
 
-    It ALSO computes:
-      - payload_padding_bits: how many 0 bits to pad payload so payload length is a multiple of 5
-      - seed_bit_length: how many bits the seed has (and thus how many bits you append to payload)
-
-    Returns:
-      (seeds, seed_bit_length, payload_padding_bits)
-
-    Notes:
-      - All seeds returned have identical bit-length (multiple of 5).
-      - Seeds are unique for indices [start_index .. start_index + num_droplets - 1].
-      - Seed length is chosen minimally such that there are enough distinct AGCT-only seeds.
-    """
     if payload_bit_length <= 0:
         raise ValueError("payload_bit_length must be positive")
     if num_droplets < 0:
@@ -110,10 +92,6 @@ def generate_agct_only_seeds_auto(
 
 
 def calc_seed_bit_length_for_num_droplets(num_droplets: int, *, start_index: int = 0) -> int:
-    """
-    Convenience helper: returns only the minimal seed bit-length (multiple of 5)
-    required to produce AGCT-only seeds for the requested amount.
-    """
     if num_droplets < 0:
         raise ValueError("num_droplets must be non-negative")
     if start_index < 0:
@@ -124,3 +102,35 @@ def calc_seed_bit_length_for_num_droplets(num_droplets: int, *, start_index: int
     required = start_index + num_droplets
     n_chunks = _choose_min_seed_chunks(required, V)
     return 5 * n_chunks
+
+
+class SeedWithDegree(NamedTuple):
+    seed_bits: str
+    seed_decimal: int
+    degree: int
+
+
+def assign_degree_from_seeds(raw_binary_seeds: list[str]) -> list[SeedWithDegree]:
+    d1 = EncoderConfig.d1
+    d2 = EncoderConfig.d2
+
+    if d1 <= 0 or d2 <= 0:
+        raise ValueError("EncoderConfig.d1 and EncoderConfig.d2 must be positive integers")
+
+    out: list[SeedWithDegree] = []
+
+    for seed_bits in raw_binary_seeds:
+        if not seed_bits or any(c not in "01" for c in seed_bits):
+            raise ValueError(f"Invalid binary seed: {seed_bits!r}")
+
+        seed_decimal = int(seed_bits, 2)
+
+        # random number based on seed
+        rng = Random(seed_decimal)
+        u = rng.random()  # in [0.0, 1.0)
+
+        degree = d1 if u < 0.5 else d2
+
+        out.append(SeedWithDegree(seed_bits=seed_bits, seed_decimal=seed_decimal, degree=degree))
+
+    return out
