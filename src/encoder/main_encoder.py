@@ -1,9 +1,10 @@
+from pathlib import Path
+
 from src.encoder.config import EncoderConfig
 from src.encoder.encoder_util import read_binary_input, split_to_segments
 from src.encoder.seeds_generator import generate_agct_only_seeds_auto, assign_degree_from_seeds
 from src.encoder.droplet_builder import build_droplets_seed_plus_payload
-from src.encoder.test_tube_builder import add_agct_only_barcodes, build_test_tube_100_samples_per_droplet
-
+from src.encoder.test_tube_builder import add_agct_only_barcodes, build_test_tube_100_samples_per_droplet, mix_test_tube
 
 
 def main():
@@ -30,15 +31,28 @@ def main():
 
     barcoded = add_agct_only_barcodes(droplets)
     print(barcoded[0].barcode_dna, barcoded[0].full_oligo_dna6)
+    print("--------------------------------------------")
 
 
+    tube = build_test_tube_100_samples_per_droplet(droplets, samples_per_droplet=cfg.samples_per_droplet)
+    print(f"Number of tubes generated: {len(tube.samples)}")
+    print(tube.total_droplets, tube.total_samples)
+    print(tube.samples[0])
 
-    #tube = build_test_tube_100_samples_per_droplet(droplets, samples_per_droplet=100, rng_seed=123)
-    #print(tube.total_droplets, tube.total_samples)
-    #print(tube.samples[0])
+    final_tube = mix_test_tube(tube)
+    print(tube.samples[0])
 
-    #dna_encode
-    #test_lab
+    src_dir = Path(__file__).resolve().parents[1]  # src/
+    common_dir = src_dir / "common"
+    common_dir.mkdir(exist_ok=True)
+
+    output_path = common_dir / "tube_50000_samples.txt"
+
+    with output_path.open("w", encoding="utf-8") as f:
+        for sample in final_tube.samples:
+            f.write(sample + "\n")
+
+    print(f"Test tube saved to: {output_path}")
 
 
 
