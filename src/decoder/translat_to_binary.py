@@ -1,3 +1,4 @@
+# src/decoder/translat_to_binary.py
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -6,11 +7,22 @@ from typing import Dict, List
 import importlib.util
 
 
+# ====== New fixed format ======
+BARCODE_DNA_LEN = 10  # letters
+SEED_DNA_LEN = 6      # letters
+PAYLOAD_DNA_LEN = 2   # letters
+TOTAL_DNA_LEN = BARCODE_DNA_LEN + SEED_DNA_LEN + PAYLOAD_DNA_LEN  # 18 letters
+
+# bits: each 2-letter "word" -> 5 bits
+TOTAL_WORDS = TOTAL_DNA_LEN // 2  # 9 words
+TOTAL_BITS = TOTAL_WORDS * 5      # 45 bits
+
+
 @dataclass(frozen=True)
 class RestoredDropletBits:
-    barcode: str
-    dna6_20: str   # restored 20 letters over {A,C,G,T,M,R}
-    bits_50: str   # 50 bits (20 letters -> 10 words -> 10*5 bits)
+    barcode: str         # AGCT-only barcode prefix taken from the read (length=10)
+    dna6_18: str          # restored full oligo (18 letters over {A,C,G,T,M,R})
+    bits_45: str          # 45 bits (18 letters -> 9 words -> 9*5 bits)
 
 
 def _load_bit_word_map_module():
@@ -37,13 +49,8 @@ _BIT_WORD_MAP = _load_bit_word_map_module()
 
 def restore_dna6_from_agct_reads(samples: List[str]) -> str:
     """
-    Restore the ORIGINAL DNA6 (A,C,G,T,M,R) sequence (FULL 20 letters) from 100 reads.
-
-    Per position:
-      - if both A and T observed -> 'M'
-      - if both C and G observed -> 'R'
-      - else -> the single observed base (A/C/G/T)
-      - fallback (unexpected mix): majority among A/C/G/T
+    Majority restoration per position.
+    Restores a DNA6 string over {A,C,G,T,M,R} from AGCT-only noisy reads.
     """
     if not samples:
         raise ValueError("samples is empty")
@@ -75,19 +82,19 @@ def restore_dna6_from_agct_reads(samples: List[str]) -> str:
     return "".join(restored)
 
 
-def dna20_to_bits(dna6_20: str) -> str:
+def dna18_to_bits(dna6_18: str) -> str:
     """
-    Translate 20 DNA letters into 50 bits using src/common/bit_word_map.py.
+    Translate 18 DNA6 letters into 45 bits using src/common/bit_word_map.py.
     Requires bit_word_map.py to provide words_to_bits(words: list[str]) -> str
     """
-    if len(dna6_20) != 20:
-        raise ValueError(f"Expected 20 DNA letters, got {len(dna6_20)}")
+    if len(dna6_18) != TOTAL_DNA_LEN:
+        raise ValueError(f"Expected {TOTAL_DNA_LEN} DNA letters, got {len(dna6_18)}")
 
-    words = [dna6_20[i:i + 2] for i in range(0, 20, 2)]  # 10 words
+    words = [dna6_18[i:i + 2] for i in range(0, TOTAL_DNA_LEN, 2)]  # 9 words
     bits = _BIT_WORD_MAP.words_to_bits(words)
 
-    if len(bits) != 50:
-        raise RuntimeError(f"Expected 50 bits, got {len(bits)}")
+    if len(bits) != TOTAL_BITS:
+        raise RuntimeError(f"Expected {TOTAL_BITS} bits, got {len(bits)}")
 
     return bits
 
@@ -95,7 +102,7 @@ def dna20_to_bits(dna6_20: str) -> str:
 def restore_all_droplets_bits(
     tube_samples: list[str],
     *,
-    barcode_len: int = 10,
+    barcode_len: int = BARCODE_DNA_LEN,
     samples_per_droplet: int = 100,
     limit_droplets: int | None = None,
 ) -> list[RestoredDropletBits]:
@@ -103,11 +110,9 @@ def restore_all_droplets_bits(
     Group tube samples by barcode prefix (length = barcode_len).
     For each droplet (barcode group) that has at least `samples_per_droplet` reads:
       1) take the first `samples_per_droplet` reads
-      2) restore the original 20-letter DNA6 sequence (A,C,G,T,M,R)
-      3) translate the 20-letter DNA6 sequence into 50 bits
+      2) restore the original DNA6 sequence (length must be 18)
+      3) translate the restored DNA6 sequence into 45 bits
       4) return a list of RestoredDropletBits objects
-
-    If limit_droplets is not None, stop after producing that many droplets.
     """
     groups: dict[str, list[str]] = {}
     for s in tube_samples:
@@ -125,11 +130,19 @@ def restore_all_droplets_bits(
             continue
 
         reads_subset = reads[:samples_per_droplet]
+        restored_dna6 = restore_dna6_from_agct_reads(reads_subset)
 
-        restored_dna6_20 = restore_dna6_from_agct_reads(reads_subset)
-        bits_50 = dna20_to_bits(restored_dna6_20)
+        # Enforce the new expected length early (catches format mistakes fast)
+        if len(restored_dna6) != TOTAL_DNA_LEN:
+            raise ValueError(
+                f"Restored DNA6 length mismatch for barcode {bc}: "
+                f"expected {TOTAL_DNA_LEN}, got {len(restored_dna6)}. "
+                f"First read length={len(reads_subset[0])}"
+            )
 
-        out.append(RestoredDropletBits(barcode=bc, dna6_20=restored_dna6_20, bits_50=bits_50))
+        bits_45 = dna18_to_bits(restored_dna6)
+
+        out.append(RestoredDropletBits(barcode=bc, dna6_18=restored_dna6, bits_45=bits_45))
 
         if limit_droplets is not None and len(out) >= limit_droplets:
             break

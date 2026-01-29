@@ -71,7 +71,7 @@ def add_agct_only_barcodes(droplets: Sequence[BuiltDroplet]) -> List[BarcodedOli
     valid_chunks = _get_valid_5bit_chunks_agct_only()
     V = len(valid_chunks)
 
-    n_chunks = _min_chunks_for_count(len(droplets), V)
+    n_chunks = 5 #_min_chunks_for_count(len(droplets), V)
     barcode_bit_length = 5 * n_chunks
     barcode_dna_length = 2 * n_chunks
 
@@ -83,7 +83,7 @@ def add_agct_only_barcodes(droplets: Sequence[BuiltDroplet]) -> List[BarcodedOli
         seed_dna_len = (len(droplet.seed_bits) // 5) * 2
         seed_dna = droplet.droplet_dna6[:seed_dna_len]
 
-        full_oligo = barcode_dna + seed_dna + droplet.droplet_dna6
+        full_oligo = barcode_dna + droplet.droplet_dna6
 
         out.append(
             BarcodedOligo(

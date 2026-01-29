@@ -46,7 +46,7 @@ def main():
     common_dir = src_dir / "common"
     common_dir.mkdir(exist_ok=True)
 
-    output_path = common_dir / "tube_50000_samples.txt"
+    output_path = common_dir / "tube_mix_samples.txt"
 
     with output_path.open("w", encoding="utf-8") as f:
         for sample in final_tube.samples:
