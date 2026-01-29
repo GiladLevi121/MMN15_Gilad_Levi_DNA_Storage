@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from random import Random
 from typing import List, Sequence
 
-from src.encoder.bit_word_map import BITS_TO_WORD
+from src.common.bit_word_map import BITS_TO_WORD
 from src.encoder.seeds_generator import SeedWithDegree
 
 

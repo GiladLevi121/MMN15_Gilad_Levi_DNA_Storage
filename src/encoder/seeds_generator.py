@@ -3,7 +3,7 @@ from random import Random
 from typing import NamedTuple
 
 from src.encoder.config import EncoderConfig
-from src.encoder.bit_word_map import BITS_TO_WORD
+from src.common.bit_word_map import BITS_TO_WORD
 
 
 def _ceil_to_multiple(x: int, m: int) -> int:

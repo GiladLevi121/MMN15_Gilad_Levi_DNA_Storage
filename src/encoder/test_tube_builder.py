@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from random import Random, shuffle
 from typing import List, Sequence
 
-from src.encoder.bit_word_map import BITS_TO_WORD
+from src.common.bit_word_map import BITS_TO_WORD
 from src.encoder.config import EncoderConfig
 from src.encoder.droplet_builder import BuiltDroplet, bits_to_dna6
 

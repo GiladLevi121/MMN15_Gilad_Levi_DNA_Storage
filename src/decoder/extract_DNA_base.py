@@ -1,8 +1,27 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Dict, List, Tuple
+from typing import Dict, List, Tuple, Set
 
+DNA_COLORS = {
+    "A": "\033[32m",  # green
+    "C": "\033[34m",  # blue
+    "G": "\033[33m",  # yellow
+    "T": "\033[31m",  # red
+}
+
+ANSI_RESET = "\033[0m"
+
+
+def colorize_dna(seq: str) -> str:
+    out = []
+    for ch in seq:
+        color = DNA_COLORS.get(ch)
+        if color:
+            out.append(f"{color}{ch}{ANSI_RESET}")
+        else:
+            out.append(ch)  # fallback (should not happen)
+    return "".join(out)
 
 def hamming_distance(a: str, b: str) -> int:
     if len(a) != len(b):
@@ -146,4 +165,51 @@ class TubeGrouper:
         print(f"Unique samples in droplet: {len(unique_samples)}\n")
 
         for i, s in enumerate(unique_samples[:n_to_print]):
-            print(f"{i:03d}: {s}")
+            print(f"{i:03d}: {colorize_dna(s)}")
+
+
+def restore_dna6_from_agct_reads(samples: List[str]) -> str:
+
+    if not samples:
+        raise ValueError("samples is empty")
+
+    L = len(samples[0])
+    if any(len(s) != L for s in samples):
+        raise ValueError("Not all samples are the same length")
+
+    restored: List[str] = []
+
+    for i in range(L):
+        bases: Set[str] = set(s[i] for s in samples)
+
+        # expected bases are only A/C/G/T (because you already replaced M/R in tube)
+        bases.discard("\n")
+        bases.discard("\r")
+
+        at = bases.intersection({"A", "T"})
+        cg = bases.intersection({"C", "G"})
+
+        if at and not cg:
+            # some A/T variation at this index
+            restored.append("M" if at == {"A", "T"} else next(iter(at)))
+        elif cg and not at:
+            # some C/G variation at this index
+            restored.append("R" if cg == {"C", "G"} else next(iter(cg)))
+        elif len(bases) == 1:
+            restored.append(next(iter(bases)))
+        else:
+            counts: Dict[str, int] = {}
+            for s in samples:
+                b = s[i]
+                counts[b] = counts.get(b, 0) + 1
+            restored.append(max(counts.items(), key=lambda kv: kv[1])[0])
+
+    return "".join(restored)
+
+
+def group_by_barcode(samples: List[str], barcode_len: int = 6) -> Dict[str, List[str]]:
+    groups: Dict[str, List[str]] = {}
+    for s in samples:
+        bc = s[:barcode_len]
+        groups.setdefault(bc, []).append(s)
+    return groups
