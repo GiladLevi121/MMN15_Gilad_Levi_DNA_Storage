@@ -1,5 +1,4 @@
 
-# 5-bit string -> 2-letter word
 BITS_TO_WORD: dict[str, str] = {
     "00000": "AA",
     "00001": "AC",
@@ -35,15 +34,10 @@ BITS_TO_WORD: dict[str, str] = {
     "11111": "RC",
 }
 
-# inverse mapping: 2-letter word -> 5-bit string
 WORD_TO_BITS: dict[str, str] = {v: k for k, v in BITS_TO_WORD.items()}
 
 
 def bits_to_words(bit_string: str) -> list[str]:
-    """
-    Convert a binary string to a list of 2-letter words.
-    Length of bit_string must be divisible by 5.
-    """
     if len(bit_string) % 5 != 0:
         raise ValueError("Bit string length must be divisible by 5")
 
@@ -59,9 +53,6 @@ def bits_to_words(bit_string: str) -> list[str]:
 
 
 def words_to_bits(words: list[str]) -> str:
-    """
-    Convert a list of 2-letter words back to a binary string.
-    """
     bits: list[str] = []
     for w in words:
         try:
