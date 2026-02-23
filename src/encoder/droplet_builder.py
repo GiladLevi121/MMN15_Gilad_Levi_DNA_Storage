@@ -36,9 +36,6 @@ def xor_bits(bitstrings: Sequence[str]) -> str:
 
 
 def bits_to_dna6(bits: str) -> str:
-    """
-    Map bitstring length multiple of 5 into 2-letter words (A/C/G/T/M/R) using BITS_TO_WORD.
-    """
     if len(bits) % 5 != 0:
         raise ValueError(f"bits length must be multiple of 5, got {len(bits)}")
     dna = []
@@ -52,14 +49,6 @@ def bits_to_dna6(bits: str) -> str:
 
 
 def choose_segments_from_seed(seed_decimal: int, degree: int, num_segments: int) -> List[int]:
-    """
-    Deterministically choose `degree` unique segment indices based on the seed.
-
-    IMPORTANT:
-    You already used Random(seed_decimal).random() to choose d1/d2.
-    To keep the RNG stream consistent, we replay that first draw here (consume 1 random),
-    then sample indices.
-    """
     if degree <= 0:
         raise ValueError("degree must be positive")
     if degree > num_segments:
@@ -76,15 +65,6 @@ def build_droplets_seed_plus_payload(
     *,
     add_dna6: bool = True,
 ) -> List[BuiltDroplet]:
-    """
-    For each (seed_bits, seed_decimal, degree):
-      - choose segment indices deterministically
-      - XOR selected segments -> payload_bits
-      - droplet_bits = seed_bits + payload_bits
-      - optionally droplet_dna6 from droplet_bits
-
-    Assumes all segments have same bit-length (e.g., 5).
-    """
     if not segments:
         raise ValueError("segments cannot be empty")
 

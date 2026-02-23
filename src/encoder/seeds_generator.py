@@ -32,9 +32,6 @@ def _get_valid_5bit_chunks_agct_only() -> list[str]:
 
 
 def _choose_min_seed_chunks(num_required: int, base: int) -> int:
-    """
-    Minimal n such that base^n >= num_required (with n >= 1).
-    """
     if num_required <= 0:
         return 1
     n = 1
@@ -43,7 +40,6 @@ def _choose_min_seed_chunks(num_required: int, base: int) -> int:
         n += 1
         capacity *= base
     return n
-
 
 def generate_agct_only_seeds_auto(
     payload_bit_length: int,
@@ -59,24 +55,19 @@ def generate_agct_only_seeds_auto(
     if start_index < 0:
         raise ValueError("start_index must be non-negative")
 
-    # Payload padding (so payload can be chunked into 5-bit groups for mapping)
     padded_payload_len = _ceil_to_multiple(payload_bit_length, 5)
     payload_padding_bits = padded_payload_len - payload_bit_length
 
-    # How many different seeds are needed to cover this run
-    # (we generate for indices start_index..start_index+num_droplets-1)
     required = start_index + num_droplets
     if required <= 0:
-        return [], 5, payload_padding_bits  # edge case: num_droplets == 0
+        return [], 5, payload_padding_bits
 
     valid_chunks = _get_valid_5bit_chunks_agct_only()
     V = len(valid_chunks)
 
-    # Minimal number of 5-bit chunks in the seed such that V^n >= required
     n_chunks = _choose_min_seed_chunks(required, V)
     seed_bit_length = 5 * n_chunks
 
-    # Generate seeds by encoding i in base-V with exactly n_chunks digits
     seeds: list[str] = []
     for i in range(start_index, start_index + num_droplets):
         x = i
@@ -89,7 +80,6 @@ def generate_agct_only_seeds_auto(
         seeds.append(seed_bits)
 
     return seeds, seed_bit_length, payload_padding_bits
-
 
 def calc_seed_bit_length_for_num_droplets(num_droplets: int, *, start_index: int = 0) -> int:
     if num_droplets < 0:
@@ -125,7 +115,6 @@ def assign_degree_from_seeds(raw_binary_seeds: list[str]) -> list[SeedWithDegree
 
         seed_decimal = int(seed_bits, 2)
 
-        # random number based on seed
         rng = Random(seed_decimal)
         u = rng.random()  # in [0.0, 1.0)
 

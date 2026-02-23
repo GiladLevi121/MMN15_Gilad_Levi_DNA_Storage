@@ -57,10 +57,9 @@ def main() -> None:
     for i, d in enumerate(droplets_bits[:3]):
         print(f"{i:02d}: {d.barcode}  {d.bits_45}")
 
-    decoded = decode_and_calc_segments(droplets_bits, num_segments=cfg.NUM_SEGMENTS)  # <- set correctly for your setup
+    decoded = decode_and_calc_segments(droplets_bits, num_segments=cfg.NUM_SEGMENTS)
     print(decoded[0].segment_indices, decoded[0].payload_bits)
 
-    decoded = decode_and_calc_segments(droplets_bits, num_segments=cfg.NUM_SEGMENTS)  # you already have this
     segments = recover_original_segments(decoded, num_segments=cfg.NUM_SEGMENTS, segment_size=5)
 
     print(sum(1 for s in segments if s is not None), "segments recovered out of", cfg.NUM_SEGMENTS)

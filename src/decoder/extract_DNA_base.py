@@ -121,11 +121,7 @@ class TubeGrouper:
             required_group_size: int = 100,
             min_unique: int = 2,
     ) -> DropletGroup:
-        """
-        Find a droplet group with at least `required_group_size` samples,
-        where the group contains at least `min_unique` UNIQUE sequences.
-        Returns the group with its unique samples (deduplicated).
-        """
+
         for bc, size in self.group_sizes():
             if size < required_group_size:
                 continue
@@ -147,10 +143,7 @@ class TubeGrouper:
             min_unique: int = 30,
             n_to_print: int = 30,
     ) -> None:
-        """
-        Prints up to n_to_print UNIQUE samples from one droplet
-        that has at least min_unique unique sequences.
-        """
+
         group = self.find_group_with_at_least_k_unique(
             required_group_size=required_group_size,
             min_unique=min_unique,
@@ -182,7 +175,6 @@ def restore_dna6_from_agct_reads(samples: List[str]) -> str:
     for i in range(L):
         bases: Set[str] = set(s[i] for s in samples)
 
-        # expected bases are only A/C/G/T (because you already replaced M/R in tube)
         bases.discard("\n")
         bases.discard("\r")
 
@@ -190,10 +182,8 @@ def restore_dna6_from_agct_reads(samples: List[str]) -> str:
         cg = bases.intersection({"C", "G"})
 
         if at and not cg:
-            # some A/T variation at this index
             restored.append("M" if at == {"A", "T"} else next(iter(at)))
         elif cg and not at:
-            # some C/G variation at this index
             restored.append("R" if cg == {"C", "G"} else next(iter(cg)))
         elif len(bases) == 1:
             restored.append(next(iter(bases)))

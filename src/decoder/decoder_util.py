@@ -1,8 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import List
-
+from typing import List, Optional
 
 def read_tube_file(path: Path) -> List[str]:
     if not path.exists():
@@ -17,19 +16,11 @@ def read_tube_file(path: Path) -> List[str]:
 
     return samples
 
-
-from pathlib import Path
-from typing import List, Optional
-
-
 def write_restored_binary_file(
     segments: List[Optional[str]],
     filename: str = "restored_binary_file.txt",
 ) -> Path:
-    """
-    Writes the restored binary data to project_root/output/restored_binary_file.txt
-    (two levels above this file).
-    """
+
     project_root = Path(__file__).resolve().parent.parent.parent
     output_dir = project_root / "output"
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -47,10 +38,7 @@ def restoration_success_rate(
     input_filename: str = "input_binary_file.txt",
     restored_filename: str = "restored_binary_file.txt",
 ) -> float:
-    """
-    Returns the restoration success rate in [0, 1],
-    defined as the fraction of matching bits between input and restored files.
-    """
+
     project_root = Path(__file__).resolve().parent.parent.parent
 
     input_path = project_root / "data" / input_filename
@@ -68,7 +56,6 @@ def restoration_success_rate(
         if input_bits[i] == restored_bits[i]:
             equal_bits += 1
 
-    # if one file is longer, those extra bits are considered incorrect
     total_bits = max(len(input_bits), len(restored_bits))
 
     success_rate = equal_bits / total_bits

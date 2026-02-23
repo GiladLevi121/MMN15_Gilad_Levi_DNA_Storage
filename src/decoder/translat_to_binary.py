@@ -7,7 +7,6 @@ from typing import Dict, List
 import importlib.util
 
 
-# ====== New fixed format ======
 BARCODE_DNA_LEN = 10  # letters
 SEED_DNA_LEN = 6      # letters
 PAYLOAD_DNA_LEN = 2   # letters
@@ -26,10 +25,7 @@ class RestoredDropletBits:
 
 
 def _load_bit_word_map_module():
-    """
-    Loads src/common/bit_word_map.py as a module via file path, no package needed.
-    """
-    src_dir = Path(__file__).resolve().parents[1]      # src/
+    src_dir = Path(__file__).resolve().parents[1]
     map_path = src_dir / "common" / "bit_word_map.py"  # src/common/bit_word_map.py
 
     if not map_path.exists():
@@ -43,15 +39,9 @@ def _load_bit_word_map_module():
     spec.loader.exec_module(mod)
     return mod
 
-
 _BIT_WORD_MAP = _load_bit_word_map_module()
 
-
 def restore_dna6_from_agct_reads(samples: List[str]) -> str:
-    """
-    Majority restoration per position.
-    Restores a DNA6 string over {A,C,G,T,M,R} from AGCT-only noisy reads.
-    """
     if not samples:
         raise ValueError("samples is empty")
 
@@ -83,10 +73,7 @@ def restore_dna6_from_agct_reads(samples: List[str]) -> str:
 
 
 def dna18_to_bits(dna6_18: str) -> str:
-    """
-    Translate 18 DNA6 letters into 45 bits using src/common/bit_word_map.py.
-    Requires bit_word_map.py to provide words_to_bits(words: list[str]) -> str
-    """
+
     if len(dna6_18) != TOTAL_DNA_LEN:
         raise ValueError(f"Expected {TOTAL_DNA_LEN} DNA letters, got {len(dna6_18)}")
 
@@ -106,14 +93,7 @@ def restore_all_droplets_bits(
     samples_per_droplet: int = 100,
     limit_droplets: int | None = None,
 ) -> list[RestoredDropletBits]:
-    """
-    Group tube samples by barcode prefix (length = barcode_len).
-    For each droplet (barcode group) that has at least `samples_per_droplet` reads:
-      1) take the first `samples_per_droplet` reads
-      2) restore the original DNA6 sequence (length must be 18)
-      3) translate the restored DNA6 sequence into 45 bits
-      4) return a list of RestoredDropletBits objects
-    """
+
     groups: dict[str, list[str]] = {}
     for s in tube_samples:
         if len(s) < barcode_len:
@@ -132,7 +112,6 @@ def restore_all_droplets_bits(
         reads_subset = reads[:samples_per_droplet]
         restored_dna6 = restore_dna6_from_agct_reads(reads_subset)
 
-        # Enforce the new expected length early (catches format mistakes fast)
         if len(restored_dna6) != TOTAL_DNA_LEN:
             raise ValueError(
                 f"Restored DNA6 length mismatch for barcode {bc}: "

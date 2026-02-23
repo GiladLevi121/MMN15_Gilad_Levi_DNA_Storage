@@ -8,9 +8,6 @@ def is_acgt_only(word: str) -> bool:
     return all(base in AGCT for base in word)
 
 def read_binary_input(path: str) -> str:
-    """
-    Reads a binary file and returns a clean bit string.
-    """
     with open(path, "r", encoding="utf-8") as f:
         bits = "".join(f.read().split())
 
@@ -21,12 +18,6 @@ def read_binary_input(path: str) -> str:
 
 
 def split_to_segments(bits: str, segment_size: int) -> Tuple[List[str], int]:
-    """
-    Pads with '0's if needed.
-    Returns:
-        segments : list of bit-strings
-        pad_len  : number of padded bits
-    """
     if segment_size <= 0:
         raise ValueError("segment_size must be positive")
 

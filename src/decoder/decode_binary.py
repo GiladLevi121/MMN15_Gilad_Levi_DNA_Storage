@@ -10,7 +10,7 @@ from src.encoder.config import EncoderConfig
 
 
 class HasBits45(Protocol):
-    bits_45: str  # 45-bit string: [barcode(25)|seed(15)|payload(5)]
+    bits_45: str  # 45 = [barcode(25)|seed(15)|payload(5)]
 
 
 @dataclass(frozen=True)
@@ -24,23 +24,11 @@ class DecodedDropletBinary:
 
 
 def _calc_degree_from_seed_decimal(seed_decimal: int, d1: int, d2: int) -> int:
-    """
-    Must match encoder:
-      rng = Random(seed_decimal)
-      u = rng.random()
-      degree = d1 if u < 0.5 else d2
-    """
     rng = Random(seed_decimal)
     return d1 if rng.random() < 0.5 else d2
 
 
 def _choose_segments_from_seed(seed_decimal: int, degree: int, num_segments: int) -> List[int]:
-    """
-    MUST match encoder RNG stream:
-      rng = Random(seed_decimal)
-      rng.random()      # consumed during degree choice (d1/d2)
-      rng.sample(range(num_segments), k=degree)
-    """
     if degree <= 0:
         raise ValueError("degree must be positive")
     if degree > num_segments:
@@ -92,9 +80,6 @@ def decode_and_calc_segments(
 
     return out
 
-
-
-
 def _xor_bits(a: str, b: str) -> str:
     if len(a) != len(b):
         raise ValueError("XOR length mismatch")
@@ -115,34 +100,21 @@ class DropletEquation:
 
 
 def recover_original_segments(
-    decoded_droplets: List,  # list[DecodedDropletBinary] (must have .segment_indices and .payload_bits)
+    decoded_droplets: List,
     *,
     num_segments: int,
     segment_size: int = 5,
     max_iters: int = 10_000,
 ) -> List[Optional[str]]:
-    """
-    Reconstructs the original segments (each is 'segment_size' bits) using peeling decoding.
 
-    Returns: list of length num_segments where each entry is either:
-      - a bitstring of length segment_size (recovered segment), or
-      - None (if not recovered)
-
-    Requirements:
-      - decoded_droplets[i].payload_bits is the XOR of the chosen segments (length = segment_size)
-      - decoded_droplets[i].segment_indices is the list of chosen segment indices
-    """
-    # Build equations
     equations: List[DropletEquation] = []
     for d in decoded_droplets:
         if len(d.payload_bits) != segment_size:
             raise ValueError(f"payload_bits must be {segment_size} bits, got {len(d.payload_bits)}")
         equations.append(DropletEquation(indices=list(d.segment_indices), payload=d.payload_bits))
 
-    # Unknown segments (None) / known segments ('01010')
     segments: List[Optional[str]] = [None] * num_segments
 
-    # Peeling loop
     it = 0
     progress = True
     while progress and it < max_iters:
@@ -150,7 +122,6 @@ def recover_original_segments(
         progress = False
 
         for eq in equations:
-            # separate known/unknown indices
             unknown = []
             known_bits = []
             for idx in eq.indices:
@@ -160,19 +131,15 @@ def recover_original_segments(
                 else:
                     known_bits.append(val)
 
-            # reduce payload by XORing away known segments
             reduced_payload = _xor_bits(eq.payload, _xor_many(known_bits, segment_size))
 
-            # if exactly one unknown remains => solve it
             if len(unknown) == 1:
                 u = unknown[0]
                 if segments[u] is None:
                     segments[u] = reduced_payload
                     progress = True
 
-            # (optional) sanity: if no unknowns remain, equation should be consistent
             elif len(unknown) == 0:
-                # Check consistency; if inconsistent you have a bug upstream (mapping/length/seed/barcode)
                 check = _xor_many([segments[i] for i in eq.indices], segment_size)  # type: ignore
                 if check != eq.payload:
                     raise ValueError("Inconsistent equation detected (decoder/format mismatch)")
